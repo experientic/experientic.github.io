@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Challenge Ledger</title>
+<meta name="theme-color" content="#172026">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ledger">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{
+  --paper:#E9EEF0; --surface:#F7F9FA; --ink:#172026; --muted:#5D6B73;
+  --rule:#C5D0D5; --pass:#2E7D5B; --fail:#B23A2E; --accent:#1F5C7A;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans)}
+main{max-width:720px;margin:0 auto;padding:22px 18px 64px}
+header.top{display:flex;align-items:baseline;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:26px}
+header.top a{color:var(--ink);text-decoration:none;font-family:var(--serif);font-size:26px;font-weight:700}
+h1,h2{font-family:var(--serif);font-weight:700;margin:0 0 6px;line-height:1.2}
+h1{font-size:30px}
+h2{font-size:20px}
+p{margin:0 0 12px}
+.muted{color:var(--muted)}
+.note{color:var(--muted);font-size:15px}
+.btn{font:inherit;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--ink);background:transparent;color:var(--ink);padding:9px 16px;border-radius:6px;cursor:pointer;min-height:44px;text-decoration:none}
+.btn:hover:not(:disabled){background:var(--ink);color:var(--paper)}
+.btn.primary{background:var(--ink);color:var(--paper)}
+.btn.pass{border-color:var(--pass);color:var(--pass)}
+.btn.pass:hover:not(:disabled){background:var(--pass);color:#fff}
+.btn.fail{border-color:var(--fail);color:var(--fail)}
+.btn.fail:hover:not(:disabled){background:var(--fail);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tabs{display:flex;gap:20px;border-bottom:1px solid var(--rule);margin-bottom:4px}
+.tabs button{background:none;border:0;font:inherit;padding:10px 0;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;min-height:44px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink);font-weight:600}
+.row{display:block;padding:16px 0;border-bottom:1px solid var(--rule);text-decoration:none;color:inherit}
+.row:hover h2{text-decoration:underline}
+.meta{font-size:14px;color:var(--muted);margin-top:2px}
+.bar{height:8px;background:#D3DCE0;border-radius:2px;overflow:hidden;margin-top:10px}
+.bar span{display:block;height:100%;background:var(--accent)}
+.bar.big{height:14px;margin:8px 0 6px}
+.empty{padding:24px 0}
+.stack{display:grid;gap:16px;margin-top:20px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:520px){.two{grid-template-columns:1fr}}
+label{display:grid;gap:6px;font-weight:600;font-size:15px}
+input,textarea{font:inherit;font-weight:400;padding:10px 12px;border:1.5px solid var(--rule);background:var(--surface);border-radius:6px;color:var(--ink);width:100%}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.back{font-size:14px;color:var(--muted);text-decoration:none;display:inline-block;margin-bottom:14px}
+.back:hover{color:var(--ink)}
+.facts{font-size:14px;color:var(--muted);margin:0 0 20px}
+.progress-head{display:flex;justify-content:space-between;font-weight:600;font-size:15px}
+.strip{display:flex;flex-wrap:wrap;gap:5px;margin:14px 0 22px}
+.cell{width:22px;height:22px;border-radius:3px;border:1.5px solid var(--rule);display:inline-block}
+.cell.pass{background:var(--pass);border-color:var(--pass)}
+.cell.fail{background:var(--fail);border-color:var(--fail)}
+.cell.open{border-color:var(--muted);background:repeating-linear-gradient(45deg,transparent 0 4px,var(--rule) 4px 5px)}
+.cell.pending{border:2px solid var(--ink)}
+.cell.future{opacity:.45}
+.pending-box{border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);padding:16px 0;margin-bottom:26px}
+.pending-box .q{font-family:var(--serif);font-size:20px;margin-bottom:12px}
+.comments{border-top:1px solid var(--rule);margin-top:30px;padding-top:18px}
+.comments-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.comments-head span{font-size:14px;color:var(--muted)}
+.comment-list{list-style:none;padding:0;margin:18px 0 0}
+.comment{border-bottom:1px solid var(--rule);padding:12px 0}
+.comment time{font-size:13px;color:var(--muted)}
+.comment p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+dialog{border:1.5px solid var(--ink);background:var(--surface);color:var(--ink);border-radius:8px;max-width:440px;width:calc(100% - 32px);padding:24px}
+dialog::backdrop{background:rgba(23,32,38,.45)}
+.dlg-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.motive{margin:4px 0 30px}
+.headline{font-family:var(--serif);font-size:22px;line-height:1.35;margin:4px 0 16px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 16px}
+.stats div{border-top:1px solid var(--rule);padding-top:8px}
+.stats dt{font-size:13px;color:var(--muted)}
+.stats dd{margin:2px 0 0;font-family:var(--serif);font-size:26px;font-weight:700}
+@media (max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}}
+.next{font-size:15px;margin:0 0 12px}
+.milestones{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.milestones li{font-size:15px;color:var(--muted)}
+.milestones li::before{content:"\25CB";margin-right:10px;color:var(--muted)}
+.milestones li.done{color:var(--ink);font-weight:600}
+.milestones li.done::before{content:"\2713";color:var(--pass)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header class="top"><a href="#/">Challenge Ledger</a></header>
+  <div id="app"></div>
+</main>
+
+<dialog id="fail-dlg" aria-labelledby="fail-title">
+  <h2 id="fail-title">Day marked as a fail</h2>
+  <p id="fail-msg"></p>
+  <div class="dlg-actions">
+    <button class="btn fail" data-action="drop">Drop the challenge</button>
+    <button class="btn primary" data-action="break">Continue with a break</button>
+  </div>
+</dialog>
+
+<script>
+const KEY = 'challenge-ledger-v1';
+const DAY = 864e5;
+const app = document.getElementById('app');
+const failDlg = document.getElementById('fail-dlg');
+let db = load();
+let tab = 'active';
+let failCtx = null;
+
+/* ---------- storage ---------- */
+function load(){
+  try { return JSON.parse(localStorage.getItem(KEY)) || { challenges: [] }; }
+  catch { return { challenges: [] }; }
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(db)); }
+function find(id){ return db.challenges.find(c => c.id === id); }
+function uid(){ return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
+
+/* ---------- dates ---------- */
+function iso(d){
+  const x = new Date(d);
+  return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+}
+function parseISO(s){ const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); }
+function todayDate(){ const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); }
+function diffDays(a, b){ return Math.round((b - a) / DAY); }
+function dayDate(c, n){ const d = parseISO(c.start); d.setDate(d.getDate() + n - 1); return d; }
+function fmt(d){ return d.toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' }); }
+function fmtTime(s){ return new Date(s).toLocaleString(undefined, { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }); }
+function esc(s){
+  return String(s).replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+}
+
+/* ---------- challenge logic ---------- */
+// total days = duration plus any break days added
+function summary(c){
+  const today = todayDate();
+  const cur = diffDays(parseISO(c.start), today) + 1;   // 1 = start day, <1 = not started
+  const total = c.duration + c.breaks;
+  const passes = Object.values(c.days).filter(v => v === 'pass').length;
+
+  // the most recent ended day that has no record yet
+  let pending = null;
+  for (let n = Math.min(cur - 1, total); n >= 1; n--) {
+    if (!c.days[n]) { pending = n; break; }
+  }
+
+  let status = 'active';
+  if (c.status === 'dropped') status = 'dropped';
+  else if (cur > total && pending === null) status = 'completed';
+
+  return { cur, total, passes, pending, status, started: cur >= 1 };
+}
+
+function mark(id, n, val){
+  const c = find(id);
+  if (!c || c.days[n]) return;               // each day can be set only once
+  c.days[n] = val;
+  save();
+  if (val === 'fail') {
+    failCtx = c.id;
+    document.getElementById('fail-msg').textContent =
+      `Day ${n} is marked as a fail. Drop the challenge, or continue with a break. A break adds one day to the end, so the timeline still finishes.`;
+    failDlg.showModal();
+  }
+  render();
+}
+
+/* ---------- views ---------- */
+function route(){
+  const h = location.hash.replace(/^#/, '') || '/';
+  if (h === '/new') return renderNew();
+  const m = h.match(/^\/c\/(.+)$/);
+  if (m) {
+    const c = find(m[1]);
+    if (c) return renderChallenge(c);
+  }
+  renderDashboard();
+}
+
+function renderDashboard(){
+  const items = db.challenges.map(c => ({ c, s: summary(c) }));
+  const active = items.filter(x => x.s.status === 'active');
+  const past = items.filter(x => x.s.status !== 'active');
+  const shown = tab === 'active' ? active : past;
+
+  const rows = shown.map(({ c, s }) => {
+    const pct = Math.min(100, Math.round(s.passes / c.duration * 100));
+    let info;
+    if (s.status === 'active') {
+      info = s.started
+        ? `Day ${Math.min(s.cur, s.total)} of ${s.total}, ${s.passes} passed`
+        : `Starts ${fmt(parseISO(c.start))}`;
+    } else if (s.status === 'completed') {
+      info = `Completed, ${s.passes} of ${c.duration} days passed`;
+    } else {
+      info = `Dropped ${fmt(parseISO(c.droppedOn))}, ${s.passes} of ${c.duration} days passed`;
+    }
+    return `<a class="row" href="#/c/${c.id}">
+      <h2>${esc(c.name)}</h2>
+      <div class="meta">${info}</div>
+      <div class="bar"><span style="width:${pct}%"></span></div>
+    </a>`;
+  }).join('');
+
+  const empty = tab === 'active'
+    ? 'No active challenges yet. Create one to start the ledger.'
+    : 'Nothing finished yet.';
+
+  app.innerHTML = `
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="${tab === 'active'}" data-action="tab" data-tab="active">Active (${active.length})</button>
+      <button role="tab" aria-selected="${tab === 'past'}" data-action="tab" data-tab="past">Past (${past.length})</button>
+    </div>
+    ${rows || `<p class="muted empty">${empty}</p>`}
+    <p style="margin-top:24px"><a class="btn primary" href="#/new">New challenge</a></p>`;
+}
+
+function renderNew(){
+  app.innerHTML = `
+    <h1>New challenge</h1>
+    <p class="muted">Name it, describe what counts as a pass, and set how long it runs.</p>
+    <form id="new-form" class="stack" autocomplete="off">
+      <label>Challenge name
+        <input name="name" required maxlength="80" placeholder="e.g. Walk 20 minutes">
+      </label>
+      <label>Description
+        <textarea name="desc" rows="4" maxlength="600" placeholder="What does a pass look like?"></textarea>
+      </label>
+      <div class="two">
+        <label>Start date
+          <input type="date" name="start" value="${iso(new Date())}" required>
+        </label>
+        <label>Length in days
+          <input type="number" name="duration" min="1" max="365" value="30" required>
+        </label>
+      </div>
+      <div class="actions">
+        <button class="btn primary" type="submit">Create challenge</button>
+        <a class="btn" href="#/">Cancel</a>
+      </div>
+    </form>`;
+}
+
+function renderChallenge(c){
+  const s = summary(c);
+  const pct = Math.min(100, Math.round(s.passes / c.duration * 100));
+  const end = dayDate(c, s.total);
+
+  let cells = '';
+  for (let n = 1; n <= s.total; n++) {
+    let cls = 'future';
+    if (c.days[n]) cls = c.days[n];
+    else if (n === s.pending) cls = 'pending';
+    else if (n < s.cur) cls = 'open';
+    cells += `<span class="cell ${cls}" title="Day ${n}, ${fmt(dayDate(c, n))}"></span>`;
+  }
+
+  let action = '';
+  if (s.status === 'dropped') {
+    action = `<p class="note">Dropped on ${fmt(parseISO(c.droppedOn))}. Your progress is kept.</p>`;
+  } else if (s.status === 'completed') {
+    action = `<p class="note">Finished. You passed ${s.passes} of ${c.duration} days.</p>`;
+  } else if (!s.started) {
+    const days = 1 - s.cur;
+    action = `<p class="note">Starts ${fmt(parseISO(c.start))}, in ${days} day${days === 1 ? '' : 's'}.</p>`;
+  } else if (s.pending !== null) {
+    action = `
+      <section class="pending-box">
+        <p class="q">Day ${s.pending} of ${s.total}, ${fmt(dayDate(c, s.pending))}. Did you pass?</p>
+        <div class="actions">
+          <button class="btn pass" data-action="mark" data-id="${c.id}" data-n="${s.pending}" data-val="pass">Pass</button>
+          <button class="btn fail" data-action="mark" data-id="${c.id}" data-n="${s.pending}" data-val="fail">Fail</button>
+        </div>
+        <p class="note" style="margin-top:10px">Each day can be marked once.</p>
+      </section>`;
+  } else {
+    action = `<p class="note" style="margin-bottom:24px">Nothing to mark. Day ${s.cur} is marked tomorrow.</p>`;
+  }
+
+  const motive = s.status === 'active' ? motivation(c, s) : '';
+  const comments = [...c.comments].sort((a, b) => b.at.localeCompare(a.at));
+  const commentList = comments.length
+    ? comments.map(x => `<li class="comment"><time>${fmtTime(x.at)}</time><p>${esc(x.text)}</p></li>`).join('')
+    : '<p class="muted">No comments yet.</p>';
+
+  app.innerHTML = `
+    <a class="back" href="#/">Back to challenges</a>
+    <h1>${esc(c.name)}</h1>
+    ${c.desc ? `<p class="muted">${esc(c.desc)}</p>` : ''}
+    <p class="facts">Runs ${fmt(parseISO(c.start))} to ${fmt(end)}${c.breaks ? `, including ${c.breaks} break day${c.breaks === 1 ? '' : 's'}` : ''}</p>
+
+    <div class="progress-head"><span>${s.passes} of ${c.duration} days passed</span><span>${pct}%</span></div>
+    <div class="bar big"><span style="width:${pct}%"></span></div>
+    <div class="strip" role="img" aria-label="${s.passes} passed, ${Object.values(c.days).filter(v => v === 'fail').length} failed, ${s.total} days in total">${cells}</div>
+
+    ${motive}
+
+    ${action}
+
+    <section class="comments">
+      <div class="comments-head"><h2>Comments</h2><span>Newest first</span></div>
+      <form id="comment-form" data-id="${c.id}" class="stack" style="margin-top:0">
+        <label>Add a comment
+          <textarea name="text" rows="2" maxlength="500" required></textarea>
+        </label>
+        <div><button class="btn" type="submit">Post comment</button></div>
+      </form>
+      <ul class="comment-list">${commentList}</ul>
+    </section>`;
+}
+
+/* ---------- motivation ---------- */
+function motivation(c, s){
+  const pl = (n, one, many) => n === 1 ? one : many;
+  const toGo = Math.max(0, c.duration - s.passes);
+  const recorded = Object.keys(c.days).length;
+  const daysLeft = Math.max(0, s.total - recorded);
+  const pct = s.passes / c.duration * 100;
+
+  // current streak: passes in a row, counting back from the latest ended day
+  let streak = 0;
+  for (let n = Math.min(s.cur - 1, s.total); n >= 1; n--) {
+    if (c.days[n] === 'pass') streak++; else break;
+  }
+  // best streak across the whole challenge
+  let best = 0, run = 0;
+  for (let n = 1; n <= s.total; n++) {
+    run = c.days[n] === 'pass' ? run + 1 : 0;
+    best = Math.max(best, run);
+  }
+
+  const q = share => Math.ceil(c.duration * share);
+  const milestones = [
+    { label: 'First pass', need: 1, have: s.passes },
+    { label: 'Quarter of the way', need: q(0.25), have: s.passes },
+    { label: 'Halfway', need: q(0.5), have: s.passes },
+    { label: 'Three quarters', need: q(0.75), have: s.passes },
+    { label: 'Finish line', need: c.duration, have: s.passes },
+    { label: 'Seven in a row', need: 7, have: best, streak: true },
+  ].map(m => ({ ...m, done: m.have >= m.need, gap: Math.max(0, m.need - m.have) }));
+  const next = milestones.find(m => !m.done);
+
+  const last = c.days[s.cur - 1];
+  let message;
+  if (!s.started) message = 'Day one is a starting line, not a test. Get ready.';
+  else if (last === 'fail') message = 'Yesterday did not go to plan. One miss does not erase your passes, so the next pass starts a new streak.';
+  else if (streak >= 7) message = `${streak} days in a row. Protect the chain and keep going.`;
+  else if (streak >= 3) message = `${streak} passes in a row. Momentum is on your side.`;
+  else if (s.passes === 0) message = 'Mark your first pass and the ledger starts to fill.';
+  else if (pct < 25) message = 'Early days build the habit. Every pass makes the next one easier.';
+  else if (pct < 50) message = 'A quarter of the way. The routine is taking shape.';
+  else if (pct < 75) message = 'Past the halfway mark. Keep the routine the same and the finish follows.';
+  else message = `Final stretch. ${toGo} ${pl(toGo, 'pass', 'passes')} to go.`;
+
+  const nextLine = next
+    ? `<p class="next">Next milestone: <strong>${next.label}</strong>, ${next.gap} more ${next.streak ? pl(next.gap, 'day in a row', 'days in a row') : pl(next.gap, 'pass', 'passes')} to go.</p>`
+    : '<p class="next">Every milestone reached.</p>';
+
+  return `
+    <section class="motive" aria-label="Your progress">
+      <p class="headline">${esc(message)}</p>
+      <dl class="stats">
+        <div><dt>Current streak</dt><dd>${streak}</dd></div>
+        <div><dt>Best streak</dt><dd>${best}</dd></div>
+        <div><dt>Passes to go</dt><dd>${toGo}</dd></div>
+        <div><dt>Days left</dt><dd>${daysLeft}</dd></div>
+      </dl>
+      ${nextLine}
+      <ol class="milestones">
+        ${milestones.map(m => `<li class="${m.done ? 'done' : ''}">${m.label}${m.done ? '' : `, ${m.gap} to go`}</li>`).join('')}
+      </ol>
+    </section>`;
+}
+
+function render(){ route(); }
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const a = el.dataset.action;
+
+  if (a === 'tab') {
+    tab = el.dataset.tab;
+    render();
+  } else if (a === 'mark') {
+    mark(el.dataset.id, Number(el.dataset.n), el.dataset.val);
+  } else if (a === 'drop') {
+    const c = find(failCtx);
+    if (c) { c.status = 'dropped'; c.droppedOn = iso(todayDate()); save(); }
+    failCtx = null;
+    failDlg.close();
+    render();
+  } else if (a === 'break') {
+    const c = find(failCtx);
+    if (c) { c.breaks += 1; save(); }
+    failCtx = null;
+    failDlg.close();
+    render();
+  }
+});
+
+// the fail choice must be made, so Escape does not dismiss the dialog
+failDlg.addEventListener('cancel', e => e.preventDefault());
+
+document.addEventListener('submit', e => {
+  if (e.target.id === 'new-form') {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const name = f.get('name').trim();
+    const duration = parseInt(f.get('duration'), 10);
+    if (!name || !(duration >= 1 && duration <= 365)) return;
+    const c = {
+      id: uid(), name,
+      desc: (f.get('desc') || '').trim(),
+      start: f.get('start'),
+      duration, breaks: 0,
+      days: {}, comments: [],
+      status: 'active',
+      created: new Date().toISOString()
+    };
+    db.challenges.push(c);
+    save();
+    location.hash = '#/c/' + c.id;
+    render();
+  } else if (e.target.id === 'comment-form') {
+    e.preventDefault();
+    const text = new FormData(e.target).get('text').trim();
+    const c = find(e.target.dataset.id);
+    if (!c || !text) return;
+    c.comments.push({ id: uid(), text, at: new Date().toISOString() });
+    save();
+    render();
+  }
+});
+
+window.addEventListener('hashchange', render);
+// refresh when the tab is shown again, so the day rolls over correctly
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+
+render();
+
+// lets Chrome install the app and keeps it working offline (needs localhost or https)
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
